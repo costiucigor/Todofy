@@ -157,12 +157,13 @@ const openCount = (column: Column) => column.list.filter((item) => item.state !=
             :force-fallback="true"
             :fallback-on-body="true"
             :fallback-tolerance="TEAR_DISTANCE"
+            :empty-insert-threshold="48"
             filter="input"
             :prevent-on-filter="false"
             @start="onStart"
             @end="onEnd"
             @change="onChange"
-            class="scroll-thin min-h-[40px] max-h-64 space-y-1.5 overflow-y-auto pr-0.5"
+            class="scroll-thin min-h-[4px] max-h-64 space-y-1.5 overflow-y-auto pr-0.5"
         >
           <template #item="{ element: item, index: listIndex }">
             <TaskRow

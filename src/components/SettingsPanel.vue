@@ -3,8 +3,7 @@ import { ref } from "vue";
 import { onClickOutside, onKeyStroke } from "@vueuse/core";
 import IconGear from "~icons/ph/gear-six";
 import IconClose from "~icons/ph/x";
-import { BACKGROUND_SETS, allPictures, frameFor, type SetId } from "../backgrounds/catalog";
-import { PERIODS } from "../time/period";
+import { BACKGROUND_SETS, allPictures, type SetId } from "../backgrounds/catalog";
 import { useSettings } from "../settings/settings";
 import type { Theme } from "../time/period";
 
@@ -66,16 +65,6 @@ onKeyStroke("Escape", () => {
               <span>{{ set.name }}</span>
               <input v-model="settings.set" type="radio" name="background-set" :value="id" class="h-4 w-4 accent-[var(--accent)]"/>
             </label>
-          </div>
-          <div class="mt-3 grid grid-cols-5 gap-1.5">
-            <img
-                v-for="period in PERIODS"
-                :key="period"
-                :src="frameFor(settings.set, period).url"
-                :alt="period"
-                :title="period"
-                class="aspect-[4/3] w-full rounded-md object-cover"
-            />
           </div>
         </template>
 
