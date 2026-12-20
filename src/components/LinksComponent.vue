@@ -1,40 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted } from "vue";
+import { onClickOutside } from "@vueuse/core";
 
 interface Link {
   name: string;
   url: string;
 }
-
-const currentLinkName = computed({
-  get: () => {
-    return showEditLinkForm.value >= 0
-        ? links.value[showEditLinkForm.value].name
-        : newLinkName.value;
-  },
-  set: (newValue: string) => {
-    if (showEditLinkForm.value >= 0) {
-      links.value[showEditLinkForm.value].name = newValue;
-    } else {
-      newLinkName.value = newValue;
-    }
-  },
-});
-
-const currentLinkUrl = computed({
-  get: () => {
-    return showEditLinkForm.value >= 0
-        ? links.value[showEditLinkForm.value].url
-        : newLinkUrl.value;
-  },
-  set: (newValue: string) => {
-    if (showEditLinkForm.value >= 0) {
-      links.value[showEditLinkForm.value].url = newValue;
-    } else {
-      newLinkUrl.value = newValue;
-    }
-  },
-});
 
 const links = ref<Link[]>([]);
 const showDropDown = ref(false);
@@ -42,6 +13,19 @@ const showAddLinkForm = ref(false);
 const showEditLinkForm = ref(-1);
 const editName = ref("");
 const editUrl = ref("");
+const newLinkName = ref("");
+const newLinkUrl = ref("");
+const dropdown = ref<HTMLElement | null>(null);
+
+onClickOutside(dropdown, () => {
+  showDropDown.value = false;
+});
+
+// Without a scheme "google.com" resolves relative to chrome-extension://<id>/
+const normalizeUrl = (url: string) => {
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
 
 // Load links from local storage on component mount
 onMounted(() => {
@@ -55,36 +39,32 @@ const deleteLink = (index: number) => {
 
 const updateLink = (index: number) => {
   const linkToUpdate = links.value[index];
-  linkToUpdate.name = editName.value;
-  linkToUpdate.url = editUrl.value;
+  linkToUpdate.name = editName.value.trim();
+  linkToUpdate.url = normalizeUrl(editUrl.value);
   saveLinksToStorage();
 };
 
-const onFormSubmit = (event: Event) => {
-  event.preventDefault();
-
-  if (!currentLinkName.value || !currentLinkUrl.value) {
+const onFormSubmit = () => {
+  if (!newLinkName.value.trim() || !newLinkUrl.value.trim()) {
     return;
   }
 
-  if (showEditLinkForm.value >= 0) {
-    updateLink(showEditLinkForm.value);
-  } else {
-    links.value.push({
-      name: newLinkName.value,
-      url: newLinkUrl.value,
-    });
-    saveLinksToStorage();
-  }
+  links.value.push({
+    name: newLinkName.value.trim(),
+    url: normalizeUrl(newLinkUrl.value),
+  });
+  saveLinksToStorage();
 
   newLinkName.value = "";
   newLinkUrl.value = "";
   showAddLinkForm.value = false;
-  showEditLinkForm.value = -1;
 };
 
-const onEditFormSubmit = (event: Event, index: number) => {
-  event.preventDefault();
+const onEditFormSubmit = (index: number) => {
+  if (!editName.value.trim() || !editUrl.value.trim()) {
+    return;
+  }
+
   updateLink(index);
   showEditLinkForm.value = -1;
 };
@@ -107,13 +87,11 @@ const loadLinksFromStorage = () => {
     links.value = JSON.parse(serializedLinks);
   }
 };
-const newLinkName = ref("");
-const newLinkUrl = ref("");
 </script>
 
 <template>
   <div class="relative">
-    <div class="relative ml-4">
+    <div ref="dropdown" class="relative ml-4">
       <button
           type="button"
           @click="showDropDown = !showDropDown"
@@ -122,7 +100,7 @@ const newLinkUrl = ref("");
       >
         Links
       </button>
-      <ul v-if="showDropDown" tabindex="0" @click="showDropDown = false" @click.away.stop = "showDropDown = false" class="absolute z-10 bg-white py-2 mt-2 w-64 rounded-lg shadow-lg" style="right: 0;">
+      <ul v-if="showDropDown" tabindex="0" @click="showDropDown = false" class="absolute z-10 bg-white py-2 mt-2 w-64 rounded-lg shadow-lg" style="right: 0;">
         <li v-for="(link, index) in links" :key="index" class="px-4 py-2">
           <a :href="link.url" rel="noopener noreferrer" class="text-blue-500">{{ link.name }}</a>
           <button @click.stop="editLink(index)" class="ml-2 text-gray-500 hover:text-gray-700">Edit</button>
@@ -143,7 +121,7 @@ const newLinkUrl = ref("");
     <div class="relative">
       <form
           v-if="showAddLinkForm || showEditLinkForm >= 0"
-          @submit.prevent="showEditLinkForm >= 0 ? onEditFormSubmit($event, showEditLinkForm) : onFormSubmit($event)"
+          @submit.prevent="showEditLinkForm >= 0 ? onEditFormSubmit(showEditLinkForm) : onFormSubmit()"
           class="absolute top-0 right-0 mt-2 mr-2 w-64 bg-white rounded-lg p-4 shadow-lg z-10"
       >
         <div class="mb-4">
@@ -153,8 +131,7 @@ const newLinkUrl = ref("");
               <input
                   class="appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                   id="edit-link-name"
-                  :value="editName"
-                  @input="editName = $event.target.value"
+                  v-model="editName"
                   type="text"
                   required
                   @click.stop
@@ -163,15 +140,14 @@ const newLinkUrl = ref("");
               <input
                   class="appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                   id="edit-link-url"
-                  :value="editUrl"
-                  @input="editUrl = $event.target.value"
+                  v-model="editUrl"
                   type="text"
                   required
                   @click.stop
               />
             </template>
             <template v-else>
-              <label class="block text-gray-700 font-bold mb-2" for="edit-link-url">Name:</label>
+              <label class="block text-gray-700 font-bold mb-2" for="new-link-name">Name:</label>
               <input
                   class="appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                   id="new-link-name"
@@ -180,7 +156,7 @@ const newLinkUrl = ref("");
                   required
                   @click.stop
               />
-              <label class="block text-gray-700 font-bold mb-2" for="edit-link-url">URL:</label>
+              <label class="block text-gray-700 font-bold mb-2" for="new-link-url">URL:</label>
               <input
                   class="appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                   id="new-link-url"

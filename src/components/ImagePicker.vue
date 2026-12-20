@@ -1,34 +1,22 @@
 <script setup lang="ts">
-import {onMounted, ref, Ref} from 'vue';
+import {ref, Ref} from 'vue';
 import IconEdit from '~icons/mdi/application-cog-outline'
 
-interface Emits {
+const emit = defineEmits<{
   (event: 'selectedPicture', picture: string): void;
-}
-
-defineProps({
-  showModal: {
-    type: Boolean,
-    required: true,
-  },
-});
-
-const emits: Emits = defineEmits(['selectedPicture']);
+}>();
 
 const showModal: Ref<boolean> = ref(false);
-const selectedPicture: Ref<string> = ref("");
 const pictures: string[] = [
   "./mountain_bg.jpg",
   "./forest_bg.jpg",
   "./sunset_bg.jpg",
   "./japan_bg.jpg",
-  ""
 ];
 
 const selectPicture = (picture: string) => {
-  selectedPicture.value = picture;
   showModal.value = false;
-  emits('selectedPicture', picture);
+  emit('selectedPicture', picture);
 };
 </script>
 

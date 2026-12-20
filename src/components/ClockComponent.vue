@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import {ref} from "vue";
+import {ref, onUnmounted} from "vue";
 import {format} from "date-fns";
 
 const time = ref("")
 const date = ref("")
 
-setInterval(() => {
+const updateTime = () => {
   const now = new Date()
   time.value = format(now, "hh:mm a")
   date.value = format(now, "MMMM dd, yyyy")
-}, 0)
+}
+
+updateTime()
+const timer = setInterval(updateTime, 1000)
+
+onUnmounted(() => clearInterval(timer))
 </script>
 
 <template>

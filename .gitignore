@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Extension signing key and packaged builds
+*.pem
+*.crx
+*.zip

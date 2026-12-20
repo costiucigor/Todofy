@@ -1,49 +1,29 @@
 <script setup lang="ts">
 import ExtensionComponent from './components/ExtensionComponent.vue'
 import ImagePicker from "./components/ImagePicker.vue";
-import { Ref, ref, watch } from "vue";
+import { Ref, ref } from "vue";
+import { loadValue, saveValue } from "./utils/storage";
 
-const showModal: Ref<boolean> = ref(false);
-const selectedPicture: Ref<string> = ref("");
+const DEFAULT_PICTURE = "./mountain_bg.jpg";
 
-const saveSelectedPicture = (value: string) => {
-  if (chrome?.storage) {
-    chrome.storage.sync.set({ selectedPicture: value }, () => {
-      console.log("Selected picture saved:", value);
-    });
-  } else {
-    localStorage.setItem("selectedPicture", value);
-  }
-};
-
-watch(selectedPicture, (newValue) => {
-  saveSelectedPicture(newValue);
-});
+const selectedPicture: Ref<string> = ref(DEFAULT_PICTURE);
 
 const handleSelectedImage = (picture: string) => {
   selectedPicture.value = picture;
-  showModal.value = false;
-  saveSelectedPicture(picture);
+  saveValue("sync", "selectedPicture", picture);
 };
 
-if (chrome?.storage) {
-  chrome.storage.sync.get(["selectedPicture"], (result) => {
-    if (result.selectedPicture) {
-      selectedPicture.value = result.selectedPicture;
-    }
-  });
-} else {
-  const storedPicture = localStorage.getItem("selectedPicture");
-  if (storedPicture) {
-    selectedPicture.value = storedPicture;
+loadValue<string>("sync", "selectedPicture").then((picture) => {
+  if (picture) {
+    selectedPicture.value = picture;
   }
-}
+});
 </script>
 
 <template>
-  <div class="absolute top-0 left-0 w-full h-full bg-cover bg-center" :style="{ backgroundImage: `url(${selectedPicture ? selectedPicture : 'src/assets/JMiyEP.jpg'})` }">
+  <div class="absolute top-0 left-0 w-full h-full bg-cover bg-center" :style="{ backgroundImage: `url(${selectedPicture})` }">
     <div class="ml-14 mt-14 w-60 h-60 absolute">
-        <image-picker v-model:showModal="showModal" @selectedPicture="(image) => handleSelectedImage(image)" />
+        <image-picker @selectedPicture="handleSelectedImage" />
     </div>
     <extension-component/>
   </div>

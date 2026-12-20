@@ -8,11 +8,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@types/chrome": "^0.0.222",
     "@vueuse/core": "^9.13.0",
-    "axios": "^1.4.0",
     "date-fns": "^2.29.3",
-    "lodash": "^4.17.15",
     "uniqid": "^5.4.0",
     "vue": "^3.2.45",
     "vuedraggable": "^4.1.0"
@@ -20,14 +17,14 @@
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.0.0-beta.15",
     "@iconify/json": "^2.2.33",
+    "@types/chrome": "^0.0.222",
     "@types/uniqid": "^5.3.2",
     "@vitejs/plugin-vue": "^4.0.0",
     "autoprefixer": "^10.4.14",
     "postcss": "^8.4.21",
     "tailwindcss": "^3.2.7",
     "unplugin-icons": "^0.15.3",
-    "vite": "^4.1.0",
-    "vue-cli-plugin-lodash": "~0.1.4"
+    "vite": "^4.1.0"
   },
   "type": "module"
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import uniqid from "uniqid"
-import {reactive, ref, watch, toRaw, onMounted, computed, onUnmounted} from "vue";
+import {reactive, ref, toRaw} from "vue";
+import {watchDebounced} from "@vueuse/core";
 import IconCheckboxBlankOutline from '~icons/mdi/checkbox-blank-outline';
 import IconCheckboxMarked from '~icons/mdi/checkbox-marked';
 import IconTrashCan from '~icons/mdi/trash-can';
@@ -8,30 +9,28 @@ import IconEdit from '~icons/mdi/edit';
 import ClockComponent from "./ClockComponent.vue";
 import SearchComponent from "./SearchComponent.vue";
 import LinksComponent from "./LinksComponent.vue";
-import {format} from 'date-fns'
 import draggable from "vuedraggable";
+import {loadValue, saveValue} from "../utils/storage";
 
-const isOpen = ref(false);
-const showDropdown = ref(false)
-
-components: {
-  ClockComponent;
-  SearchComponent;
-  LinksComponent
-}
+// Tasks live in storage.local: storage.sync allows only 8 KB per item and 120 writes per minute
+const STORAGE_KEY = "todofy-data";
+const LEGACY_SYNC_KEY = "key";
 
 const drag = ref(false);
 
-interface Column {
-  name: String;
-  list: {
-    id: string;
-    description: string;
-    editing?: boolean;
-  }
+interface Task {
+  id: string;
+  description: string;
+  state: "new" | "done";
+  editing?: boolean;
 }
 
-const defaultData = {
+interface Column {
+  name: string;
+  list: Task[];
+}
+
+const data = reactive<{ columns: Column[] }>({
   columns: [
     {
       name: "Today",
@@ -46,42 +45,44 @@ const defaultData = {
       list: []
     }
   ]
-} as { columns: Column[] };
-
-const data = reactive(defaultData);
-
-if (chrome?.storage) {
-  chrome.storage.sync.get(["key"], (result) => {
-    const storeData = result["key"];
-    if (storeData) {
-      data.columns = storeData.columns;
-    }
-  });
-} else {
-  const localStorageString = localStorage.getItem("todofy-data");
-  if (localStorageString) {
-    data.columns = JSON.parse(localStorageString).columns;
-  }
-}
-
-watch(data, (newData) => {
-  if (chrome?.storage) {
-    chrome.storage.sync.set({key: toRaw(data)}, () => {
-    });
-  } else {
-    localStorage.setItem("todofy-data", JSON.stringify(newData));
-  }
 });
 
-const columns = ref(defaultData.columns)
+const drafts = reactive<Record<string, string>>({});
+
+const loadData = async () => {
+  const stored = await loadValue<{ columns: Column[] }>("local", STORAGE_KEY)
+      ?? await loadValue<{ columns: Column[] }>("sync", LEGACY_SYNC_KEY);
+  if (!stored?.columns) {
+    return;
+  }
+
+  // Older versions saved `id: uniqid` (the function itself), so ids were lost on serialization
+  data.columns = stored.columns.map((column) => ({
+    ...column,
+    list: column.list.map((item) => ({
+      ...item,
+      id: typeof item.id === "string" ? item.id : uniqid(),
+      editing: false,
+    })),
+  }));
+};
+
+loadData();
+
+watchDebounced(data, () => {
+  saveValue("local", STORAGE_KEY, JSON.parse(JSON.stringify(toRaw(data))));
+}, {debounce: 500, maxWait: 2000, deep: true});
 
 const addItem = (event: SubmitEvent, column: Column) => {
   const form = event.target as HTMLFormElement;
-  const formData = new FormData(event.target as HTMLFormElement);
-  const description = formData.get("description") as string;
+  const formData = new FormData(form);
+  const description = (formData.get("description") as string).trim();
+  if (!description) {
+    return;
+  }
 
   column.list.push({
-    id: uniqid,
+    id: uniqid(),
     description,
     state: "new"
   });
@@ -89,48 +90,27 @@ const addItem = (event: SubmitEvent, column: Column) => {
   form.reset();
 };
 
-const editItem = (event: Event, column: Column, listIndex: number) => {
-  const form = event.target as HTMLFormElement;
-  const formData = new FormData(event.target as HTMLFormElement);
-  const description = formData.get("description") as string;
-  const priority = parseInt(formData.get("priority") as string);
-
-  column.list[listIndex].description = description;
-  column.list[listIndex].priority = priority;
-  column.list[listIndex].editing = false;
-
-  form.reset();
+const startEdit = (item: Task) => {
+  drafts[item.id] = item.description;
+  item.editing = true;
 };
 
-const deletedTasks = ref(parseInt(localStorage.getItem("deletedTasks")) || 0);
+const cancelEdit = (item: Task) => {
+  delete drafts[item.id];
+  item.editing = false;
+};
+
+const saveEdit = (item: Task) => {
+  const description = drafts[item.id]?.trim();
+  if (description) {
+    item.description = description;
+  }
+  cancelEdit(item);
+};
 
 const deleteItem = (column: Column, listIndex: number) => {
   column.list.splice(listIndex, 1);
-  deletedTasks.value += 1;
-  localStorage.setItem("deletedTasks", deletedTasks.value);
 };
-
-const handleStorageChange = () => {
-  deletedTasks.value = parseInt(localStorage.getItem('deletedTasks')) || 0;
-};
-
-onMounted(() => {
-  window.addEventListener('storage', handleStorageChange);
-  if (typeof localStorage === "undefined" || localStorage === null) {
-    console.log("localStorage is not available");
-  } else {
-    console.log("localStorage is available");
-    try {
-      localStorage.setItem("totalTasks", totalTasks.value);
-    } catch (error) {
-      console.log("Failed to save totalItems to localStorage:", error);
-    }
-  }
-});
-
-onUnmounted(() => {
-  window.removeEventListener('storage', handleStorageChange);
-});
 </script>
 
 <template>
@@ -152,90 +132,85 @@ onUnmounted(() => {
         <div class="flex justify-center">
           <div class="mb-3 text-xl font-bold text-white">{{ column.name }}</div>
         </div>
-        <transition-group name="list" tag="div" mode="out-in">
-          <draggable
-              v-model="column.list"
-              group="items"
-              item-key="id"
-              :animation="200"
-              ghost-class="moving-card"
-              class="space-y-4 max-h-44 overflow-y-scroll"
-              :class="{
-        'min-h-[40px] bg-slate-200/40 rounded-md py-3' : drag,
-      }"
-              @start="drag = true"
-              @end="drag = false"
-              style="overflow-y: auto;"
-          >
-            <template #item="{ element: item, index: listIndex }">
-              <div
-                  class="group bg-slate-50 rounded-md py-2 px-3 shadow-md flex flex-row space-x-2 items-start relative bg-slate-50/80"
-                  :key="item.id"
-                  v-bind:class="{ 'list-move': true }"
-              >
-                <template v-if="item.editing">
-                  <form
-                      v-if="item.editing"
-                      @submit.prevent="editItem($event, column, listIndex)"
-                      class="flex flex-col w-full"
-                  >
-                    <input
-                        type="text"
-                        name="description"
-                        v-model="item.description"
-                        class="w-full px-3 py-2 rounded-md mb-2"
-                        autocomplete="on"
-                        required
-                    />
-                    <div class="flex justify-between">
-                      <button type="button"
-                              @click="item.editing = false"
-                              class="bg-red-700 mb-4 rounded-md text-white text-l hover:bg-red-500 font-heavy w-20 transition duration-300 transform hover:-translate-y-1 hover:scale-110 leading-extra-loose"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                          class="bg-green-700 mb-4 rounded-md text-white text-l hover:bg-green-500 font-heavy w-20 transition duration-300 transform hover:-translate-y-1 hover:scale-110 leading-extra-loose">
-                        Save
-                      </button>
-                    </div>
-                  </form>
-                </template>
-                <template v-else>
-                  <div
-                      class="absolute hidden right-0 bottom-0 p-3 bg-slate-50/0 opacity-90 max-h-full space-x-3 flex-row group-hover:flex"
-                  >
-                    <div>
-                      <button @click="item.editing = true">
-                        <IconEdit
-                            class="transition-all delay-150 transform hover:-translate-y-1 hover:scale-110 leading-extra-loose"/>
-                      </button>
-                      <button @click="deleteItem(column, listIndex)">
-                        <IconTrashCan
-                            class="transition-all delay-150 transform hover:-translate-y-1 hover:scale-110 leading-extra-loose text-red-700"/>
-                      </button>
-                    </div>
+        <draggable
+            v-model="column.list"
+            group="items"
+            item-key="id"
+            :animation="200"
+            ghost-class="moving-card"
+            class="space-y-4 max-h-44 overflow-y-scroll"
+            :class="{
+      'min-h-[40px] bg-slate-200/40 rounded-md py-3' : drag,
+    }"
+            @start="drag = true"
+            @end="drag = false"
+            style="overflow-y: auto;"
+        >
+          <template #item="{ element: item, index: listIndex }">
+            <div
+                class="group bg-slate-50 rounded-md py-2 px-3 shadow-md flex flex-row space-x-2 items-start relative bg-slate-50/80"
+            >
+              <template v-if="item.editing">
+                <form
+                    @submit.prevent="saveEdit(item)"
+                    class="flex flex-col w-full"
+                >
+                  <input
+                      type="text"
+                      name="description"
+                      v-model="drafts[item.id]"
+                      class="w-full px-3 py-2 rounded-md mb-2"
+                      autocomplete="on"
+                      required
+                  />
+                  <div class="flex justify-between">
+                    <button type="button"
+                            @click="cancelEdit(item)"
+                            class="bg-red-700 mb-4 rounded-md text-white text-l hover:bg-red-500 font-heavy w-20 transition duration-300 transform hover:-translate-y-1 hover:scale-110 leading-extra-loose"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                        class="bg-green-700 mb-4 rounded-md text-white text-l hover:bg-green-500 font-heavy w-20 transition duration-300 transform hover:-translate-y-1 hover:scale-110 leading-extra-loose">
+                      Save
+                    </button>
                   </div>
-                  <button
-                      class="mt-[2px]"
-                      @click="item.state = item.state === 'done' ? 'new' : 'done'"
-                  >
-                    <IconCheckboxBlankOutline v-if="item.state !== 'done'"/>
-                    <IconCheckboxMarked v-else/>
-                  </button>
-                  <span
-                      class="inline-block break-words min-w-0"
-                      :class="{
-                'line-through': item.state === 'done',
-        }"
-                  >
-           {{ item.description }}
-        </span>
-                </template>
-              </div>
-            </template>
-          </draggable>
-        </transition-group>
+                </form>
+              </template>
+              <template v-else>
+                <div
+                    class="absolute hidden right-0 bottom-0 p-3 bg-slate-50/0 opacity-90 max-h-full space-x-3 flex-row group-hover:flex"
+                >
+                  <div>
+                    <button @click="startEdit(item)">
+                      <IconEdit
+                          class="transition-all delay-150 transform hover:-translate-y-1 hover:scale-110 leading-extra-loose"/>
+                    </button>
+                    <button @click="deleteItem(column, listIndex)">
+                      <IconTrashCan
+                          class="transition-all delay-150 transform hover:-translate-y-1 hover:scale-110 leading-extra-loose text-red-700"/>
+                    </button>
+                  </div>
+                </div>
+                <button
+                    class="mt-[2px]"
+                    @click="item.state = item.state === 'done' ? 'new' : 'done'"
+                >
+                  <IconCheckboxBlankOutline v-if="item.state !== 'done'"/>
+                  <IconCheckboxMarked v-else/>
+                </button>
+                <span
+                    class="inline-block break-words min-w-0"
+                    :class="{
+              'line-through': item.state === 'done',
+      }"
+                >
+         {{ item.description }}
+      </span>
+              </template>
+            </div>
+          </template>
+        </draggable>
         <div class="pt-4">
           <form @submit.prevent="addItem($event, column)" class="flex flex-col justify-end">
             <input
@@ -272,11 +247,6 @@ onUnmounted(() => {
 ::-webkit-scrollbar-thumb {
   background-color: #888;
   border-radius: 3px;
-}
-
-.list-enter-active,
-.list-leave-active {
-  transition: opacity 5s ease-out;
 }
 
 .moving-card {
