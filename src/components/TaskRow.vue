@@ -6,7 +6,7 @@ import IconPencil from "~icons/ph/pencil-simple";
 import IconTrash from "~icons/ph/trash";
 import type { Task } from "../types";
 
-const props = defineProps<{ item: Task }>();
+const props = defineProps<{ item: Task; dropped?: boolean }>();
 const emit = defineEmits<{
   (event: "toggle"): void;
   (event: "save", description: string): void;
@@ -42,7 +42,10 @@ const cancel = () => {
 </script>
 
 <template>
-  <div class="glass-row group flex min-h-[36px] items-start gap-2 px-2.5 py-2 text-sm">
+  <div
+      class="glass-row group flex min-h-[36px] cursor-grab select-none items-start gap-2 px-2.5 py-2 text-sm"
+      :class="{ 'task-dropped': dropped }"
+  >
     <button
         type="button"
         class="mt-px flex h-5 w-5 flex-none items-center justify-center text-lg"

@@ -7,6 +7,7 @@ import ClockComponent from "./ClockComponent.vue";
 import SearchComponent from "./SearchComponent.vue";
 import LinksComponent from "./LinksComponent.vue";
 import TaskRow from "./TaskRow.vue";
+import {useJellyDrag} from "../composables/useJellyDrag";
 import draggable from "vuedraggable";
 import {loadValue, saveValue} from "../utils/storage";
 import type {Column, Task} from "../types";
@@ -99,6 +100,22 @@ const deleteItem = (column: Column, listIndex: number) => {
   column.list.splice(listIndex, 1);
 };
 
+const {onStart, onEnd} = useJellyDrag();
+
+// The task that was just dropped plays a short "repaint" animation
+const droppedId = ref<string | null>(null);
+let droppedTimer: ReturnType<typeof setTimeout>;
+
+const onChange = (change: { added?: { element: Task }; moved?: { element: Task } }) => {
+  const element = change.added?.element ?? change.moved?.element;
+  if (!element) {
+    return;
+  }
+  droppedId.value = element.id;
+  clearTimeout(droppedTimer);
+  droppedTimer = setTimeout(() => droppedId.value = null, 900);
+};
+
 const openCount = (column: Column) => column.list.filter((item) => item.state !== "done").length;
 </script>
 
@@ -127,13 +144,21 @@ const openCount = (column: Column) => column.list.filter((item) => item.state !=
           item-key="id"
           :animation="200"
           ghost-class="drag-ghost"
+          fallback-class="drag-fallback"
+          :force-fallback="true"
+          :fallback-on-body="true"
+          :fallback-tolerance="3"
           filter="input"
           :prevent-on-filter="false"
-          class="scroll-thin min-h-[8px] max-h-64 space-y-1.5 overflow-y-auto pr-0.5"
+          @start="onStart"
+          @end="onEnd"
+          @change="onChange"
+          class="scroll-thin min-h-[40px] max-h-64 flex-1 space-y-1.5 overflow-y-auto pr-0.5"
       >
         <template #item="{ element: item, index: listIndex }">
           <TaskRow
               :item="item"
+              :dropped="droppedId === item.id"
               @toggle="toggleItem(item)"
               @save="(description) => item.description = description"
               @delete="deleteItem(column, listIndex)"
@@ -165,11 +190,3 @@ const openCount = (column: Column) => column.list.filter((item) => item.state !=
     </section>
   </div>
 </template>
-
-<style scoped>
-:deep(.drag-ghost) {
-  opacity: 0.6;
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-</style>
