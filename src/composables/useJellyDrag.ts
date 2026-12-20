@@ -243,6 +243,18 @@ export const useJellyDrag = (onLanded: (taskId: string) => void) => {
     }
 
     for (const column of columns.values()) {
+      // Columns animate their height while they shake, so follow their current size
+      const grownBy = { x: column.el.offsetWidth - column.width, y: column.el.offsetHeight - column.height };
+      if (grownBy.x || grownBy.y) {
+        column.width += grownBy.x;
+        column.height += grownBy.y;
+        column.rest = rectCorners(0, 0, column.width, column.height);
+        // Move the right/bottom corners with the new size, keeping their wobble
+        column.quad.pos.forEach((p, i) => {
+          p.x += i === 1 || i === 2 ? grownBy.x : 0;
+          p.y += i >= 2 ? grownBy.y : 0;
+        });
+      }
       const { pull } = column;
       const targets = pull
         ? column.rest.map((c, i) => ({

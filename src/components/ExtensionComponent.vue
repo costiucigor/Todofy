@@ -7,6 +7,7 @@ import ClockComponent from "./ClockComponent.vue";
 import SearchComponent from "./SearchComponent.vue";
 import LinksComponent from "./LinksComponent.vue";
 import TaskRow from "./TaskRow.vue";
+import {vSmoothHeight} from "../directives/smoothHeight";
 import {TEAR_DISTANCE, useJellyDrag} from "../composables/useJellyDrag";
 import draggable from "vuedraggable";
 import {loadValue, saveValue} from "../utils/storage";
@@ -131,67 +132,71 @@ const openCount = (column: Column) => column.list.filter((item) => item.state !=
   <div class="pt-28">
     <ClockComponent/>
   </div>
-  <div class="mx-auto mt-14 grid max-w-6xl grid-cols-3 gap-5 px-8 pb-16">
+  <!-- items-start: each column is as tall as its own tasks, not as the tallest one -->
+  <div class="mx-auto mt-14 grid max-w-6xl grid-cols-3 items-start gap-5 px-8 pb-16">
     <section
         v-for="column of data.columns"
         :key="column.name"
-        class="glass flex flex-col p-3"
+        v-smooth-height
+        class="glass p-3"
         @pointerdown="onPointerDown"
     >
-      <header class="mb-2 flex items-baseline justify-between px-1">
-        <h2 class="text-base font-semibold">{{ column.name }}</h2>
-        <span class="text-sm tabular-nums text-secondary">{{ openCount(column) || "" }}</span>
-      </header>
+      <div class="flex flex-col">
+        <header class="mb-2 flex items-baseline justify-between px-1">
+          <h2 class="text-base font-semibold">{{ column.name }}</h2>
+          <span class="text-sm tabular-nums text-secondary">{{ openCount(column) || "" }}</span>
+        </header>
 
-      <draggable
-          v-model="column.list"
-          group="items"
-          item-key="id"
-          :animation="200"
-          ghost-class="drag-ghost"
-          fallback-class="drag-fallback"
-          :force-fallback="true"
-          :fallback-on-body="true"
-          :fallback-tolerance="TEAR_DISTANCE"
-          filter="input"
-          :prevent-on-filter="false"
-          @start="onStart"
-          @end="onEnd"
-          @change="onChange"
-          class="scroll-thin min-h-[40px] max-h-64 flex-1 space-y-1.5 overflow-y-auto pr-0.5"
-      >
-        <template #item="{ element: item, index: listIndex }">
-          <TaskRow
-              :item="item"
-              :dropped="droppedId === item.id"
-              @toggle="toggleItem(item)"
-              @save="(description) => item.description = description"
-              @delete="deleteItem(column, listIndex)"
+        <draggable
+            v-model="column.list"
+            group="items"
+            item-key="id"
+            :animation="200"
+            ghost-class="drag-ghost"
+            fallback-class="drag-fallback"
+            :force-fallback="true"
+            :fallback-on-body="true"
+            :fallback-tolerance="TEAR_DISTANCE"
+            filter="input"
+            :prevent-on-filter="false"
+            @start="onStart"
+            @end="onEnd"
+            @change="onChange"
+            class="scroll-thin min-h-[40px] max-h-64 space-y-1.5 overflow-y-auto pr-0.5"
+        >
+          <template #item="{ element: item, index: listIndex }">
+            <TaskRow
+                :item="item"
+                :dropped="droppedId === item.id"
+                @toggle="toggleItem(item)"
+                @save="(description) => item.description = description"
+                @delete="deleteItem(column, listIndex)"
+            />
+          </template>
+        </draggable>
+
+        <form v-if="adding[column.name]" class="mt-1.5" @submit.prevent="addItem(column)">
+          <input
+              :ref="(el) => addInputs[column.name] = el as HTMLInputElement | null"
+              v-model="newTask[column.name]"
+              class="glass-row w-full px-3 py-2 text-sm placeholder:text-secondary outline-none"
+              placeholder="New task"
+              aria-label="New task"
+              autocomplete="off"
+              @keydown.esc.stop.prevent="closeAdd(column)"
+              @blur="closeAddIfEmpty(column)"
           />
-        </template>
-      </draggable>
-
-      <form v-if="adding[column.name]" class="mt-1.5" @submit.prevent="addItem(column)">
-        <input
-            :ref="(el) => addInputs[column.name] = el as HTMLInputElement | null"
-            v-model="newTask[column.name]"
-            class="glass-row w-full px-3 py-2 text-sm placeholder:text-secondary outline-none"
-            placeholder="New task"
-            aria-label="New task"
-            autocomplete="off"
-            @keydown.esc.stop.prevent="closeAdd(column)"
-            @blur="closeAddIfEmpty(column)"
-        />
-      </form>
-      <button
-          v-else
-          type="button"
-          class="mt-1.5 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-secondary transition-colors duration-150 hover:bg-[var(--glass-row)] hover:text-primary"
-          @click="openAdd(column)"
-      >
-        <IconPlus/>
-        New task
-      </button>
+        </form>
+        <button
+            v-else
+            type="button"
+            class="mt-1.5 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-secondary transition-colors duration-150 hover:bg-[var(--glass-row)] hover:text-primary"
+            @click="openAdd(column)"
+        >
+          <IconPlus/>
+          New task
+        </button>
+      </div>
     </section>
   </div>
 </template>

@@ -98,6 +98,11 @@
   }
 }
 
+/* Columns grow and shrink with a soft, slightly springy ease (see vSmoothHeight) */
+.smooth-height {
+  transition: height 420ms cubic-bezier(0.3, 1.25, 0.5, 1), color 1s, background-color 1s, border-color 1s;
+}
+
 /* Drag and drop: the placeholder left in the list, the floating clone, the landing "repaint" */
 .drag-ghost {
   opacity: 0.35;
