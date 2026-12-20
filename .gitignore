@@ -27,3 +27,6 @@ dist-ssr
 *.pem
 *.crx
 *.zip
+
+# Brainstorm mockups
+.superpowers/
