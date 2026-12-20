@@ -1,3 +1,99 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Outside @layer: the theme class is built dynamically, so Tailwind would purge it */
+.theme-light {
+  --glass-fill: rgba(246, 246, 248, 0.62);
+  --glass-row: rgba(255, 255, 255, 0.72);
+  --glass-row-hover: rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  --text-primary: #1d1d1f;
+  --text-secondary: rgba(60, 60, 67, 0.72);
+  --accent: #007aff;
+  --separator: rgba(60, 60, 67, 0.18);
+  color-scheme: light;
+}
+
+.theme-dark {
+  --glass-fill: rgba(28, 28, 30, 0.55);
+  --glass-row: rgba(255, 255, 255, 0.08);
+  --glass-row-hover: rgba(255, 255, 255, 0.14);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  --text-primary: #f5f5f7;
+  --text-secondary: rgba(235, 235, 245, 0.66);
+  --accent: #0a84ff;
+  --separator: rgba(255, 255, 255, 0.12);
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .glass,
+  .glass-row,
+  .glass-pill {
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border);
+    transition: color 1s, background-color 1s, border-color 1s;
+  }
+
+  .glass,
+  .glass-pill {
+    background: var(--glass-fill);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .glass {
+    border-radius: 16px;
+  }
+
+  .glass-row {
+    background: var(--glass-row);
+    border-radius: 10px;
+  }
+
+  .glass-row:hover {
+    background: var(--glass-row-hover);
+  }
+
+  .glass-pill {
+    border-radius: 9999px;
+  }
+
+  .glass-pill:hover {
+    background: var(--glass-row-hover);
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--separator) transparent;
+  }
+}

@@ -6,7 +6,14 @@ module.exports = {
     "./src/**/*.{vue,js,ts,jsx,tsx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        primary: "var(--text-primary)",
+        secondary: "var(--text-secondary)",
+        accent: "var(--accent)",
+        separator: "var(--separator)",
+      },
+    },
   },
   plugins: [],
 }

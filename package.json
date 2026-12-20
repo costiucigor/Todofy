@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@vueuse/core": "^9.13.0",
-    "date-fns": "^2.29.3",
     "uniqid": "^5.4.0",
     "vue": "^3.2.45",
     "vuedraggable": "^4.1.0"
