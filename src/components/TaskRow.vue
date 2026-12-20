@@ -45,6 +45,7 @@ const cancel = () => {
   <div
       class="glass-row group flex min-h-[36px] cursor-grab select-none items-start gap-2 px-2.5 py-2 text-sm"
       :class="{ 'task-dropped': dropped }"
+      :data-task-id="item.id"
   >
     <button
         type="button"

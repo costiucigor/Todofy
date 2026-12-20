@@ -7,7 +7,7 @@ import ClockComponent from "./ClockComponent.vue";
 import SearchComponent from "./SearchComponent.vue";
 import LinksComponent from "./LinksComponent.vue";
 import TaskRow from "./TaskRow.vue";
-import {useJellyDrag} from "../composables/useJellyDrag";
+import {TEAR_DISTANCE, useJellyDrag} from "../composables/useJellyDrag";
 import draggable from "vuedraggable";
 import {loadValue, saveValue} from "../utils/storage";
 import type {Column, Task} from "../types";
@@ -100,20 +100,24 @@ const deleteItem = (column: Column, listIndex: number) => {
   column.list.splice(listIndex, 1);
 };
 
-const {onStart, onEnd} = useJellyDrag();
-
 // The task that was just dropped plays a short "repaint" animation
 const droppedId = ref<string | null>(null);
 let droppedTimer: ReturnType<typeof setTimeout>;
 
-const onChange = (change: { added?: { element: Task }; moved?: { element: Task } }) => {
-  const element = change.added?.element ?? change.moved?.element;
-  if (!element) {
-    return;
-  }
-  droppedId.value = element.id;
+const flashDropped = (id: string) => {
+  droppedId.value = id;
   clearTimeout(droppedTimer);
   droppedTimer = setTimeout(() => droppedId.value = null, 900);
+};
+
+const {onPointerDown, onStart, onEnd, isDragging} = useJellyDrag(flashDropped);
+
+const onChange = (change: { added?: { element: Task }; moved?: { element: Task } }) => {
+  const element = change.added?.element ?? change.moved?.element;
+  // With the jelly animation the flash waits until the task has landed
+  if (element && !isDragging()) {
+    flashDropped(element.id);
+  }
 };
 
 const openCount = (column: Column) => column.list.filter((item) => item.state !== "done").length;
@@ -132,6 +136,7 @@ const openCount = (column: Column) => column.list.filter((item) => item.state !=
         v-for="column of data.columns"
         :key="column.name"
         class="glass flex flex-col p-3"
+        @pointerdown="onPointerDown"
     >
       <header class="mb-2 flex items-baseline justify-between px-1">
         <h2 class="text-base font-semibold">{{ column.name }}</h2>
@@ -147,7 +152,7 @@ const openCount = (column: Column) => column.list.filter((item) => item.state !=
           fallback-class="drag-fallback"
           :force-fallback="true"
           :fallback-on-body="true"
-          :fallback-tolerance="3"
+          :fallback-tolerance="TEAR_DISTANCE"
           filter="input"
           :prevent-on-filter="false"
           @start="onStart"

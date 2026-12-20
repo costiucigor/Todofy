@@ -105,14 +105,26 @@
   outline-offset: -2px;
 }
 
+/* Sortable's own clone only drives hit-testing while the jelly overlay is drawn instead */
 .drag-fallback {
   opacity: 1 !important;
+  cursor: grabbing;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+.jelly-dragging > .drag-fallback {
+  opacity: 0 !important;
+}
+
+.drag-overlay {
+  z-index: 100001;
+  pointer-events: none;
   cursor: grabbing;
   background: var(--glass-row-hover);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
-  will-change: transform, rotate, scale;
+  will-change: transform;
 }
 
 .task-dropped {
