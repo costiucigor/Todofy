@@ -6,7 +6,8 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "watch": "vite build --watch"
   },
   "dependencies": {
     "@vueuse/core": "^9.13.0",
