@@ -1,13 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Todofy",
-  "description": "Simple, basic, reliable",
-  "version": "0.1",
-
+  "description": "A calm new tab: today, week and month tasks on macOS-style glass over a background that follows the sun.",
+  "version": "0.2.0",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
-
   "permissions": [
     "storage"
   ]

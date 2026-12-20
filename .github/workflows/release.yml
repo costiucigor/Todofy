@@ -1,0 +1,46 @@
+name: Release
+
+# Push a tag like v0.3.0 to build, attach the zip to a GitHub release and publish to the Chrome Web Store
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+      CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+      CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+      CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+      CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Set version from tag
+        run: node scripts/set-version.mjs "$GITHUB_REF_NAME"
+
+      - run: npm run build
+
+      - name: Zip extension
+        run: cd dist && zip -qr "../todofy-${GITHUB_REF_NAME}.zip" .
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "todofy-${GITHUB_REF_NAME}.zip" --generate-notes
+
+      - name: Publish to Chrome Web Store
+        if: env.CWS_REFRESH_TOKEN != ''
+        run: bash scripts/publish-cws.sh "todofy-${GITHUB_REF_NAME}.zip"
