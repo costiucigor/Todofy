@@ -14,6 +14,7 @@ A calm new tab for Chrome: three task lists (Today, Week, Month) on macOS-style 
 - **Background that follows the sun.** Morning, day, sunset, dusk and night photos of the same view (Seattle, Golden Gate, Hong Kong). Periods come from real sunrise and sunset for your time zone, with no location permission, and the glass switches between light and dark with them.
 - **Manual mode.** Turn off "Change with time of day" in settings (⚙︎, top left) to pick any picture and a light or dark theme.
 - **Search and links.** Google search in place, plus a small menu of your own links.
+- **Quote of the day.** A short classic quote at the bottom, a new random one every day.
 - **Private by design.** Everything stays in your browser (`chrome.storage` and `localStorage`); the extension makes no network requests. It honours "Reduce motion".
 
 ## Install

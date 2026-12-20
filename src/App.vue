@@ -2,6 +2,7 @@
 import ExtensionComponent from './components/ExtensionComponent.vue'
 import BackgroundLayer from "./components/BackgroundLayer.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
+import QuoteOfTheDay from "./components/QuoteOfTheDay.vue";
 import { useSettings } from "./settings/settings";
 import { useTimeOfDay } from "./composables/useTimeOfDay";
 import { watchEffect } from "vue";
@@ -24,5 +25,6 @@ watchEffect(() => {
       </div>
       <extension-component/>
     </div>
+    <QuoteOfTheDay/>
   </div>
 </template>
