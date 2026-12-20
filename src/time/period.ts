@@ -7,7 +7,7 @@ export type Theme = "light" | "dark";
 export const PERIODS: Period[] = ["morning", "day", "sunset", "dusk", "night"];
 
 // Minutes before a period boundary during which the next background fades in
-export const FADE_MINUTES = 20;
+export const FADE_MINUTES = 2;
 
 export const periodAt = (date: Date, { lat, lon }: GeoPoint): Period => {
   const elevation = sunElevation(date, lat, lon);

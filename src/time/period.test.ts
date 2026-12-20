@@ -16,7 +16,7 @@ test.each<[string, Period]>([
 });
 
 test("transition inside window", () => {
-  const transition = nextTransition(new Date("2026-12-21T12:40:00Z"), CHI);
+  const transition = nextTransition(new Date("2026-12-21T12:40:00Z"), CHI, 20);
   expect(transition?.period).toBe("sunset");
   expect(Math.abs(transition!.at.getTime() - Date.parse("2026-12-21T12:51:00Z"))).toBeLessThan(3 * 60_000);
 });
@@ -37,4 +37,8 @@ test("evening far west of UTC is not morning", () => {
   // Los Angeles, Dec 21 17:05 PST = 01:05 UTC next day, ~17 min after sunset
   const LA = { lat: 34.05, lon: -118.24 };
   expect(periodAt(new Date("2026-12-22T01:05:00Z"), LA)).toBe("dusk");
+});
+
+test("default window is the short fade", () => {
+  expect(nextTransition(new Date("2026-12-21T12:40:00Z"), CHI)).toBeNull();
 });
