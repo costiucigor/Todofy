@@ -25,3 +25,8 @@ test("invalid stored values are replaced", () => {
   expect(migrateSettings({ auto: "yes", set: "paris", picture: "nope", theme: "blue" }, undefined))
     .toEqual(DEFAULT_SETTINGS);
 });
+
+test("mail providers keep their list order and drop unknown ones", () => {
+  expect(migrateSettings({ mail: ["outlook", "hotmail", "gmail"] }, undefined).mail).toEqual(["gmail", "outlook"]);
+  expect(migrateSettings({ mail: [] }, undefined).mail).toEqual([]);
+});

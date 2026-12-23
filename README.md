@@ -9,13 +9,19 @@ A calm new tab for Chrome: three task lists (Today, Week, Month) on macOS-style 
 
 ## Features
 
-- **Tasks for today, this week and this month.** Add with Enter, edit with a double click, tick off, drag between columns.
+- **Tasks for today, this week and this month.** Add with Enter, edit with a double click, tick off, drag between columns. Click a column's name to fold it.
+- **Details.** Open a task with its arrow for notes, subtasks and a reminder (a Chrome notification, even with no tab open).
+- **Fresh lists by themselves.** Done tasks leave Today the next day, Week on Monday and Month on the 1st. Open tasks left from last week or month are offered for Today or Week.
+- **Undo.** A deleted task can be brought back for a few seconds.
+- **Focus.** The timer button on a task starts a 25-minute focus session in place of the clock, with a notification when it ends.
+- **Everywhere in Chrome.** Right-click selected text, a link or a page → **Add to Todofy**. The toolbar icon shows how many tasks are open today.
+- **Sync and backup.** Tasks, links and settings follow your Google account through Chrome sync (can be turned off for tasks). Export and import everything as JSON in settings → Data.
 - **Jelly drag and drop.** A task tears out of its slot, wobbles while you carry it, hardens as it nears the drop slot and shakes the columns it leaves and lands in.
 - **Background that follows the sun.** Morning, day, sunset, dusk and night photos of the same view (Seattle, Golden Gate, Hong Kong). Periods come from real sunrise and sunset for your time zone, with no location permission, and the glass switches between light and dark with them.
 - **Manual mode.** Turn off "Change with time of day" in settings (⚙︎, top left) to pick any picture and a light or dark theme.
-- **Search and links.** Google search in place, plus a small menu of your own links.
+- **Mail, search and links.** Buttons for your mail (Gmail, Outlook, Yahoo, iCloud, Proton, Yandex, Mail.ru: pick any in settings → Mail), Google search in place, and your own links with their site icons.
 - **Quote of the day.** A short classic quote at the bottom, a new random one every day.
-- **Private by design.** Everything stays in your browser (`chrome.storage` and `localStorage`); the extension makes no network requests. It honours "Reduce motion".
+- **Private by design.** Everything stays in your browser and Chrome sync; the extension makes no network requests (site icons come from Chrome's own cache). It honours "Reduce motion".
 
 ## Install
 
@@ -53,6 +59,8 @@ In dev mode, add `?now=<ISO date>` to the URL to preview any moment of the day, 
 
 | Path | What it does |
 |---|---|
+| `src/tasks/` | Task model (clean-up, move offers, merging), storage with sync chunks, the shared `useTasks` state |
+| `src/background.ts` | Service worker: toolbar badge, context menu, reminder and focus notifications |
 | `src/time/` | Sun position (NOAA), location from the time zone, time-of-day periods |
 | `src/backgrounds/catalog.ts` | Background sets, frames and photo credits |
 | `src/settings/` | Settings model and migration of older saved backgrounds |

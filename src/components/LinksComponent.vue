@@ -1,22 +1,20 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import { onClickOutside, onKeyStroke } from "@vueuse/core";
 import IconPencil from "~icons/ph/pencil-simple";
 import IconTrash from "~icons/ph/trash";
 import IconPlus from "~icons/ph/plus";
+import { faviconUrl, saveLinks, useLinks } from "../links/links";
 
-interface Link {
-  name: string;
-  url: string;
-}
-
-const links = ref<Link[]>([]);
+const links = useLinks();
 const open = ref(false);
 // -1: list, links.length: new link form, otherwise: index of the link being edited
 const editing = ref(-1);
 const formName = ref("");
 const formUrl = ref("");
 const popover = ref<HTMLElement | null>(null);
+// Links whose favicon failed to load show their first letter instead
+const brokenIcons = ref(new Set<string>());
 
 const close = () => {
   open.value = false;
@@ -31,11 +29,6 @@ const normalizeUrl = (url: string) => {
   const trimmed = url.trim();
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 };
-
-// Load links from local storage on component mount
-onMounted(() => {
-  loadLinksFromStorage();
-});
 
 const startForm = (index: number) => {
   const link = links.value[index];
@@ -56,25 +49,13 @@ const submitForm = () => {
   } else {
     links.value.push(link);
   }
-  saveLinksToStorage();
+  saveLinks(links.value);
   editing.value = -1;
 };
 
 const deleteLink = (index: number) => {
   links.value.splice(index, 1);
-  saveLinksToStorage();
-};
-
-const saveLinksToStorage = () => {
-  const serializedLinks = JSON.stringify(links.value);
-  localStorage.setItem("links", serializedLinks);
-};
-
-const loadLinksFromStorage = () => {
-  const serializedLinks = localStorage.getItem("links");
-  if (serializedLinks) {
-    links.value = JSON.parse(serializedLinks);
-  }
+  saveLinks(links.value);
 };
 </script>
 
@@ -116,7 +97,14 @@ const loadLinksFromStorage = () => {
         <template v-else>
           <ul v-if="links.length" class="mb-1">
             <li v-for="(link, index) in links" :key="index" class="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-[var(--glass-row)]">
-              <span class="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
+              <img
+                  v-if="faviconUrl(link.url) && !brokenIcons.has(link.url)"
+                  :src="faviconUrl(link.url)"
+                  alt=""
+                  class="h-6 w-6 flex-none rounded-md bg-white/70 object-contain p-1"
+                  @error="brokenIcons.add(link.url)"
+              />
+              <span v-else class="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
                 {{ link.name.charAt(0).toUpperCase() }}
               </span>
               <a :href="link.url" rel="noopener noreferrer" class="min-w-0 flex-1 truncate">{{ link.name }}</a>
