@@ -95,6 +95,9 @@ const offerText = computed(() => {
 
 const doneToday = computed(() => doneSince(data, startOfDay(now.value)));
 const doneThisWeek = computed(() => doneSince(data, startOfWeek(now.value)));
+const doneText = computed(() => doneToday.value
+    ? `${doneToday.value} done today · ${doneThisWeek.value} this week`
+    : `${doneThisWeek.value} done this week`);
 
 // The task that was just dropped plays a short "repaint" animation
 const droppedId = ref<string | null>(null);
@@ -139,8 +142,8 @@ const openCount = (column: Column) => column.list.filter((item) => item.state !=
   <div class="pt-28">
     <FocusTimer v-if="focus.session.value"/>
     <ClockComponent v-else/>
-    <p v-if="doneThisWeek && !focus.session.value" class="mt-2 text-center text-sm font-medium text-white/85 [text-shadow:0_1px_10px_rgba(0,0,0,.35)]">
-      {{ doneToday }} done today · {{ doneThisWeek }} this week
+    <p v-if="doneThisWeek && !focus.session.value" class="glass mx-auto mt-3 w-fit rounded-full px-3 py-1 text-sm font-medium">
+      {{ doneText }}
     </p>
   </div>
 

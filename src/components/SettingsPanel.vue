@@ -146,7 +146,7 @@ onKeyStroke("Escape", () => {
           <p class="mb-2 px-1 text-secondary">Buttons next to search, one click to your inbox.</p>
           <div class="glass-row divide-y divide-separator">
             <label v-for="id in MAIL_IDS" :key="id" class="flex cursor-pointer items-center gap-3 px-3 py-2.5">
-              <component :is="MAIL_PROVIDERS[id].icon" class="flex-none text-lg" :style="MAIL_PROVIDERS[id].color ? { color: MAIL_PROVIDERS[id].color } : undefined"/>
+              <component :is="MAIL_PROVIDERS[id].icon" class="h-4 w-4 flex-none" :style="MAIL_PROVIDERS[id].color ? { color: MAIL_PROVIDERS[id].color } : undefined"/>
               <span class="flex-1">{{ MAIL_PROVIDERS[id].name }}</span>
               <input type="checkbox" :checked="settings.mail.includes(id)" class="h-4 w-4 accent-[var(--accent)]" @change="toggleMail(id)"/>
             </label>

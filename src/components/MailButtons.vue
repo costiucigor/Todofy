@@ -13,12 +13,13 @@ const providers = computed(() => settings.mail.map((id) => ({ id, ...MAIL_PROVID
         v-for="provider in providers"
         :key="provider.id"
         :href="provider.url"
-        class="glass-pill flex h-9 w-9 items-center justify-center text-lg"
+        class="glass-pill flex h-9 w-9 items-center justify-center"
         :style="provider.color ? { color: provider.color } : undefined"
         :title="provider.name"
         :aria-label="provider.name"
     >
-      <component :is="provider.icon"/>
+      <!-- A fixed box: the Gmail logo is wider than tall and would grow to 1.6em -->
+      <component :is="provider.icon" class="h-4 w-4"/>
     </a>
   </nav>
 </template>

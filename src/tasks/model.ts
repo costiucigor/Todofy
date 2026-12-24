@@ -1,4 +1,3 @@
-import uniqid from "uniqid";
 import type { Column, ColumnName, Subtask, Task, TaskData } from "../types";
 
 export const COLUMN_NAMES: ColumnName[] = ["Today", "Week", "Month"];
@@ -48,7 +47,7 @@ const normalizeSubtasks = (value: unknown): Subtask[] | undefined => {
     return undefined;
   }
   const subtasks = value.filter(isRecord).map((s) => ({
-    id: typeof s.id === "string" ? s.id : uniqid(),
+    id: typeof s.id === "string" ? s.id : crypto.randomUUID(),
     text: String(s.text ?? ""),
     done: s.done === true,
   }));
@@ -58,8 +57,8 @@ const normalizeSubtasks = (value: unknown): Subtask[] | undefined => {
 const normalizeTask = (value: Record<string, unknown>, now: number): Task => {
   const state = value.state === "done" ? "done" : "new";
   const task: Task = {
-    // Older versions saved `id: uniqid` (the function itself)
-    id: typeof value.id === "string" ? value.id : uniqid(),
+    // Older versions saved `id: uniqid` (the function itself) instead of a string
+    id: typeof value.id === "string" ? value.id : crypto.randomUUID(),
     description: String(value.description ?? ""),
     state,
     createdAt: toTime(value.createdAt) ?? now,
@@ -144,7 +143,7 @@ export const mergeData = (a: TaskData, b: TaskData): TaskData => {
 };
 
 export const createTask = (description: string, now = Date.now(), extra: Partial<Task> = {}): Task => ({
-  id: uniqid(),
+  id: crypto.randomUUID(),
   description,
   state: "new",
   createdAt: now,
